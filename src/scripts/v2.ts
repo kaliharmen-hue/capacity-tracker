@@ -49,6 +49,7 @@ function collect(): V2DailyEntry {
       result[key] = field.value === "" ? "" : Number(field.value);
     } else (result[key] as string) = field.value;
   }
+  if (!result.quviviqTaken) result.quviviqTime = "";
   result.updatedAt = new Date().toISOString();
   return result;
 }

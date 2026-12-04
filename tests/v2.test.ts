@@ -90,3 +90,19 @@ test("V2 option lists match the agreed low-burden questionnaire", () => {
     "Not sure"
   ]);
 });
+
+
+test("sleep medication preserves unknown history and recorded use with its evening time", () => {
+  const old = normaliseV2Entry({ date: "2026-11-26" });
+  assert.equal(old.quviviqTaken, undefined);
+  assert.equal(old.quviviqTime, "");
+  const taken = normaliseV2Entry(JSON.parse(JSON.stringify({
+    ...createEmptyV2Entry("2026-12-03"), quviviqTaken: true, quviviqTime: "21:30"
+  })));
+  assert.equal(taken.date, "2026-12-03");
+  assert.equal(taken.quviviqTaken, true);
+  assert.equal(taken.quviviqTime, "21:30");
+  const notTaken = normaliseV2Entry({ date: "2026-12-04", quviviqTaken: false });
+  assert.equal(notTaken.quviviqTaken, false);
+  assert.equal(notTaken.quviviqTime, "");
+});

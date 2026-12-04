@@ -44,6 +44,9 @@ export interface V2DailyEntry {
   vagustimDaytime: boolean;
   vagustimDaytimeEffect: V2ImmediateEffect;
   vagustimEvening: boolean;
+  /** QUVIVIQ 25 mg taken on this evening; absent in older records means unknown. */
+  quviviqTaken?: boolean;
+  quviviqTime: string;
   /** Preserve the earlier checkbox if present; false never establishes company. */
   spentEveningAlone?: boolean;
   eveningCompany: "" | "Spent the evening alone" | "Spent the evening with Keith" | "Spent the evening with someone else";
@@ -86,6 +89,7 @@ export function createEmptyV2Entry(date: string): V2DailyEntry {
     vagustimDaytime: false,
     vagustimDaytimeEffect: "",
     vagustimEvening: false,
+    quviviqTime: "",
     eveningCompany: "",
     eveningForMyself: "",
     eveningExperience: "",
