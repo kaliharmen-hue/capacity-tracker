@@ -20,7 +20,7 @@ test("short BioLight sessions retain their actual duration without inventing old
   assert.equal(older.bioLightDurationMinutes, "");
   assert.equal(older.bioLightBrightness, "8");
   assert.equal(older.entryStatus, "complete");
-  for (const minutes of [10, 20, 40, 60] as const) {
+  for (const minutes of [10, 20, 30, 40, 60] as const) {
     const saved = normaliseV2Entry({...older, bioLightDurationMinutes: minutes});
     assert.equal(normaliseV2Entry(JSON.parse(JSON.stringify(saved))).bioLightDurationMinutes, minutes);
     assert.equal(saved.bioLightBrightness, "8");
@@ -105,4 +105,26 @@ test("sleep medication preserves unknown history and recorded use with its eveni
   const notTaken = normaliseV2Entry({ date: "2026-12-04", quviviqTaken: false });
   assert.equal(notTaken.quviviqTaken, false);
   assert.equal(notTaken.quviviqTime, "");
+});
+
+test("two independent BioLight sessions preserve recorded times, durations and effects", () => {
+  const legacy = normaliseV2Entry({ date: "2026-11-04", bioLightFullSpectrum: true, bioLightDurationMinutes: 20, bioLightInfrared: true });
+  assert.equal(legacy.bioLightTime, "");
+  assert.equal(legacy.bioLightSecondFullSpectrum, false);
+  assert.equal(legacy.bioLightSecondInfrared, false);
+  assert.equal(legacy.bioLightSecondTime, "");
+  assert.equal(legacy.bioLightSecondDurationMinutes, "");
+  assert.equal(legacy.bioLightDurationMinutes, 20);
+  const saved = normaliseV2Entry(JSON.parse(JSON.stringify({
+    ...legacy, bioLightTime: "07:10", bioLightDurationMinutes: 30, bioLightEffect: "Slightly better",
+    bioLightSecondFullSpectrum: false, bioLightSecondInfrared: true,
+    bioLightSecondTime: "17:45", bioLightSecondDurationMinutes: 30, bioLightSecondEffect: "No noticeable change"
+  })));
+  assert.equal(saved.bioLightTime, "07:10");
+  assert.equal(saved.bioLightDurationMinutes, 30);
+  assert.equal(saved.bioLightEffect, "Slightly better");
+  assert.equal(saved.bioLightSecondInfrared, true);
+  assert.equal(saved.bioLightSecondTime, "17:45");
+  assert.equal(saved.bioLightSecondDurationMinutes, 30);
+  assert.equal(saved.bioLightSecondEffect, "No noticeable change");
 });

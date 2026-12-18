@@ -1,5 +1,5 @@
 import { getV2Entry, saveV2Entry } from "./db";
-import { createEmptyV2Entry, normaliseV2Entry, type V2DailyEntry } from "./v2-schema";
+import { createEmptyV2Entry, normaliseV2Entry, type V2DailyEntry, type V2BioLightDuration } from "./v2-schema";
 import { DraftJournal } from "./v2-journal";
 import { initMealPhotos } from "./meal-photos";
 import { refreshOptionalFields } from "./capacity-ui";
@@ -25,7 +25,18 @@ const setStatus = (text: string) => { status.textContent = text; };
 const photos = initMealPhotos();
 export const hasPendingV2 = () => journal.hasPending();
 
+const isChecked = (name: string) => form.querySelector<HTMLInputElement>('[name="' + name + '"]')?.checked === true;
+const anyChecked = (names: string | undefined) => (names ?? "").split(" ").filter(Boolean).some(isChecked);
+
 function effects() {
+  form.querySelectorAll<HTMLElement>("[data-show-for-any]").forEach(field => {
+    field.hidden = !anyChecked(field.dataset.showForAny);
+  });
+  form.querySelectorAll<HTMLElement>("[data-effect-for-any]").forEach(field => {
+    const checked = anyChecked(field.dataset.effectForAny);
+    field.hidden = !checked;
+    if (!checked) field.querySelector<HTMLSelectElement>("select")!.value = "";
+  });
   form.querySelectorAll<HTMLElement>("[data-show-for]").forEach(field => {
     field.hidden = !form.querySelector<HTMLInputElement>('[name="' + field.dataset.showFor + '"]')?.checked;
   });
@@ -42,9 +53,9 @@ function collect(): V2DailyEntry {
     const key = field.name as keyof V2DailyEntry;
     if (!key || key === "date") continue;
     if (field instanceof HTMLInputElement && field.type === "checkbox") (result[key] as boolean) = field.checked;
-    else if (key === "bioLightDurationMinutes") {
+    else if (key === "bioLightDurationMinutes" || key === "bioLightSecondDurationMinutes") {
       const minutes = Number(field.value);
-      result[key] = [10, 20, 40, 60].includes(minutes) ? minutes as 10 | 20 | 40 | 60 : "";
+      result[key] = [10, 20, 30, 40, 60].includes(minutes) ? minutes as V2BioLightDuration : "";
     } else if (key === "physicalFatigue" || key === "cognitiveDifficulty") {
       result[key] = field.value === "" ? "" : Number(field.value);
     } else (result[key] as string) = field.value;
@@ -78,6 +89,8 @@ export async function loadV2(date: string) {
       else field.value = String(entry[key] ?? "");
     }
     effects();
+    const second = form.querySelector<HTMLDetailsElement>("#v2-biolight-second");
+    if (second) second.open = Boolean(entry.bioLightSecondFullSpectrum || entry.bioLightSecondInfrared || entry.bioLightSecondTime || entry.bioLightSecondDurationMinutes);
     setStatus(stored ? "Saved" : "Autosaves as I go");
     photos.showDate(date);
     refreshOptionalFields();
@@ -86,8 +99,20 @@ export async function loadV2(date: string) {
     form.inert = false;
   }
 }
-function changed() {
+function changed(event: Event) {
   if (loading) return;
+  const target = event.target;
+  // Clear timing only when the final mode checkbox for that session is explicitly unticked.
+  const clearTiming = (names: string[], time: string, duration: string) => {
+    if (target instanceof HTMLInputElement && names.includes(target.name) && !names.some(isChecked)) {
+      for (const name of [time, duration]) {
+        const field = form.elements.namedItem(name);
+        if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = "";
+      }
+    }
+  };
+  clearTiming(["bioLightFullSpectrum", "bioLightInfrared"], "bioLightTime", "bioLightDurationMinutes");
+  clearTiming(["bioLightSecondFullSpectrum", "bioLightSecondInfrared"], "bioLightSecondTime", "bioLightSecondDurationMinutes");
   effects();
   entry = collect();
   // Autosave is not a declaration that every protocol has been answered.

@@ -16,10 +16,20 @@
 <p><strong>Vagustim V2 Standard cognitive programme</strong> — Approximately 15 minutes during the day, with flexible timing.</p>
 <p><strong>Vagustim V2 Standard AI programme</strong> — Approximately 15 minutes before sleep. The important outcome is the subsequent night's sleep.</p>
 <p>Tick a session only when completed. A day without a check-in stays unknown.</p></details>
+      <h4>BioLight session 1</h4>
       <label class="check-row"><input name="bioLightFullSpectrum" type="checkbox" /><span><strong>BioLight full-spectrum</strong></span></label>
-      <label class="field-label compact-field" data-show-for="bioLightFullSpectrum" hidden>BioLight session length<select name="bioLightDurationMinutes"><option value="">Not recorded</option><option value="10">10 minutes</option><option value="20">20 minutes</option><option value="40">40 minutes</option><option value="60">1 hour</option></select></label>
-      <label class="field-label" data-effect-for="bioLightFullSpectrum">Any noticeable effect afterwards?<select name="bioLightEffect"><option value="">Not answered</option><option>Noticeably better</option><option>Slightly better</option><option>No noticeable change</option><option>Felt worse</option><option>Not sure</option></select></label>
       <label class="check-row"><input name="bioLightInfrared" type="checkbox" /><span><strong>BioLight infrared</strong></span></label>
+      <label class="field-label compact-field" data-show-for-any="bioLightFullSpectrum bioLightInfrared" hidden>Start time<input name="bioLightTime" type="time" /></label>
+      <label class="field-label compact-field" data-show-for-any="bioLightFullSpectrum bioLightInfrared" hidden>BioLight session length<select name="bioLightDurationMinutes"><option value="">Not recorded</option><option value="10">10 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="40">40 minutes</option><option value="60">1 hour</option></select></label>
+      <label class="field-label" data-effect-for-any="bioLightFullSpectrum bioLightInfrared" hidden>Any noticeable effect afterwards?<select name="bioLightEffect"><option value="">Not answered</option><option>Noticeably better</option><option>Slightly better</option><option>No noticeable change</option><option>Felt worse</option><option>Not sure</option></select></label>
+      <details class="optional-details" id="v2-biolight-second">
+        <summary>Add second BioLight session</summary>
+        <label class="check-row"><input name="bioLightSecondFullSpectrum" type="checkbox" /><span><strong>BioLight full-spectrum</strong></span></label>
+        <label class="check-row"><input name="bioLightSecondInfrared" type="checkbox" /><span><strong>BioLight infrared</strong></span></label>
+        <label class="field-label compact-field" data-show-for-any="bioLightSecondFullSpectrum bioLightSecondInfrared" hidden>Start time<input name="bioLightSecondTime" type="time" /></label>
+        <label class="field-label compact-field" data-show-for-any="bioLightSecondFullSpectrum bioLightSecondInfrared" hidden>BioLight session length<select name="bioLightSecondDurationMinutes"><option value="">Not recorded</option><option value="10">10 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="40">40 minutes</option><option value="60">1 hour</option></select></label>
+        <label class="field-label" data-effect-for-any="bioLightSecondFullSpectrum bioLightSecondInfrared" hidden>Any noticeable effect afterwards?<select name="bioLightSecondEffect"><option value="">Not answered</option><option>Noticeably better</option><option>Slightly better</option><option>No noticeable change</option><option>Felt worse</option><option>Not sure</option></select></label>
+      </details>
       <label class="check-row"><input name="vagustimDaytime" type="checkbox" /><span><strong>Vagustim daytime</strong></span></label>
       <label class="field-label" data-effect-for="vagustimDaytime">Any noticeable effect afterwards?<select name="vagustimDaytimeEffect"><option value="">Not answered</option><option>Noticeably better</option><option>Slightly better</option><option>No noticeable change</option><option>Felt worse</option><option>Not sure</option></select></label>
       <label class="check-row"><input name="vagustimEvening" type="checkbox" /><span><strong>Vagustim evening</strong></span></label>

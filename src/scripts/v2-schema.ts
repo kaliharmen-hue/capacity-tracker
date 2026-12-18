@@ -27,6 +27,8 @@ export interface V2Meal {
   confirmedAt: string;
 }
 
+export type V2BioLightDuration = 10 | 20 | 30 | 40 | 60 | "";
+
 export interface V2DailyEntry {
   schemaVersion: 1;
   date: string;
@@ -37,10 +39,16 @@ export interface V2DailyEntry {
   notes: string;
   bioLightFullSpectrum: boolean;
   bioLightBrightness: string;
-  /** Actual full-spectrum session length; older records leave this unanswered. */
-  bioLightDurationMinutes: 10 | 20 | 40 | 60 | "";
+  /** First BioLight session; older records have no start time or second session. */
+  bioLightDurationMinutes: V2BioLightDuration;
+  bioLightTime: string;
   bioLightInfrared: boolean;
   bioLightEffect: V2ImmediateEffect;
+  bioLightSecondFullSpectrum: boolean;
+  bioLightSecondInfrared: boolean;
+  bioLightSecondTime: string;
+  bioLightSecondDurationMinutes: V2BioLightDuration;
+  bioLightSecondEffect: V2ImmediateEffect;
   vagustimDaytime: boolean;
   vagustimDaytimeEffect: V2ImmediateEffect;
   vagustimEvening: boolean;
@@ -84,8 +92,14 @@ export function createEmptyV2Entry(date: string): V2DailyEntry {
     bioLightFullSpectrum: false,
     bioLightBrightness: "",
     bioLightDurationMinutes: "",
+    bioLightTime: "",
     bioLightInfrared: false,
     bioLightEffect: "",
+    bioLightSecondFullSpectrum: false,
+    bioLightSecondInfrared: false,
+    bioLightSecondTime: "",
+    bioLightSecondDurationMinutes: "",
+    bioLightSecondEffect: "",
     vagustimDaytime: false,
     vagustimDaytimeEffect: "",
     vagustimEvening: false,

@@ -155,3 +155,13 @@ test('autosaved protocol duration survives mirror sync without declaring uncheck
   assert.equal(mirror.v2Entries[0].entryStatus, 'draft');
   assert.equal(mirror.v2Entries[0].vagustimEvening, false);
 });
+
+test('two BioLight sessions retain independent timestamps and durations in the mirrored record', () => {
+  const row = {...createEmptyV2Entry('2026-12-18'), bioLightFullSpectrum: true, bioLightTime: '06:30', bioLightDurationMinutes: 30 as const, bioLightSecondInfrared: true, bioLightSecondTime: '16:00', bioLightSecondDurationMinutes: 20 as const, updatedAt: '2026-12-18T17:00:00Z'};
+  const mirror = mergeMirror(null, {records: [], v2Entries: [row]});
+  assert.equal(mirror.v2Entries[0].bioLightTime, '06:30');
+  assert.equal(mirror.v2Entries[0].bioLightDurationMinutes, 30);
+  assert.equal(mirror.v2Entries[0].bioLightSecondInfrared, true);
+  assert.equal(mirror.v2Entries[0].bioLightSecondTime, '16:00');
+  assert.equal(mirror.v2Entries[0].bioLightSecondDurationMinutes, 20);
+});
