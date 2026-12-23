@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+const base = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 ---
 
 <BaseLayout title="Experiments" active="experiments">
@@ -9,6 +10,12 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <h2>What am I testing?</h2>
     </div>
     <p class="soft-copy">Run one gentle experiment for a set window, then compare how the days actually felt.</p>
+  </section>
+
+  <section class="plain-panel" style="margin-bottom: 16px;">
+    <h3>Bloating &amp; transit</h3>
+    <p class="soft-copy">Separate symptom and APD practice log.</p>
+    <a class="secondary-button" href={`${base}transit/`}>Open tracker</a>
   </section>
 
   <section id="experiment-status" class="backup-status" aria-live="polite"></section>
