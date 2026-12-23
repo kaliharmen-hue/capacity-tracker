@@ -1,41 +1,205 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+
+const sessions = [
+  ["beforeBreakfast", "Before breakfast"], ["afterBreakfast", "After breakfast"],
+  ["beforeLunch", "Before lunch"], ["afterLunch", "After lunch"],
+  ["beforeDinner", "Before dinner"], ["afterDinner", "After dinner"]
+];
+const scores = Array.from({ length: 11 }, (_, n) => n);
 ---
 <BaseLayout title="Bloating & Transit" active="experiments">
-<section class="page-heading"><div><p class="eyebrow">14-day observation</p><h2>Bloating & transit</h2></div><p class="soft-copy">A short experiment to see whether small daily bowel movements, progressive distension and larger evacuations form a repeatable pattern.</p></section>
-<form id="transit-form" class="plain-panel">
-<label class="field-label">Date <input id="date" type="date" /></label>
-<h3>Before coffee / bowel movement</h3>
-<label class="field-label">Weight (kg) <input id="weightBefore" inputmode="decimal" type="number" step="0.1" /></label>
-<label class="field-label">Waist at navel (inches) <input id="waistBefore" inputmode="decimal" type="number" step="0.1" /></label>
-<label class="field-label">Distension 0–10 <input id="distension" type="range" min="0" max="10" value="0" /><output id="distensionOut">0</output></label>
-<h3>Morning bowel movement</h3>
-<fieldset class="option-group"><legend>Amount</legend><div class="chips">
-<label class="chip"><input type="radio" name="amount" value="small"><span>Small</span></label><label class="chip"><input type="radio" name="amount" value="medium"><span>Medium</span></label><label class="chip"><input type="radio" name="amount" value="large"><span>Large</span></label><label class="chip"><input type="radio" name="amount" value="very large"><span>Very large</span></label>
-</div></fieldset>
-<label class="field-label">Bristol stool type (1–7) <input id="bristol" type="range" min="1" max="7" value="4" /><output id="bristolOut">4</output></label>
-<fieldset class="option-group"><legend>Easy to pass?</legend><div class="chips"><label class="chip"><input type="radio" name="easy" value="yes"><span>Yes</span></label><label class="chip"><input type="radio" name="easy" value="no"><span>No</span></label></div></fieldset>
-<fieldset class="option-group"><legend>Felt finished afterwards?</legend><div class="chips"><label class="chip"><input type="radio" name="complete" value="yes"><span>Yes</span></label><label class="chip"><input type="radio" name="complete" value="no"><span>No</span></label></div></fieldset>
-<h3>After bowel movement</h3>
-<label class="field-label">Weight (kg) <input id="weightAfter" inputmode="decimal" type="number" step="0.1" /></label>
-<label class="field-label">Waist at navel (inches) <input id="waistAfter" inputmode="decimal" type="number" step="0.1" /></label>
-<label class="field-label">Wind <select id="wind"><option value="">Choose</option><option>None</option><option>A little</option><option>Moderate</option><option>A lot</option></select></label>
-<label class="field-label">Notes <textarea id="notes" rows="3"></textarea></label>
-<p id="status" class="copy-status">Autosaves on this device.</p>
-<button type="button" id="copy" class="primary-button full-width">Copy 14-day data for ChatGPT</button>
-<button type="button" id="clear" class="secondary-button full-width">Clear this day's entry</button>
-</form>
-<section class="section-title"><div><h3>Recent entries</h3><p>Stored only in this browser.</p></div></section><div id="recent" class="entry-list"></div>
-<script is:inline>
-const KEY="capacity-transit-v1",$=id=>document.getElementById(id),fields=["weightBefore","waistBefore","distension","bristol","weightAfter","waistAfter","wind","notes"],radios=["amount","easy","complete"];
-$("date").value=new Date().toISOString().slice(0,10);
-const all=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch{return{}}};
-const rv=n=>document.querySelector('input[name="'+n+'"]:checked')?.value||"";
-function render(){const rows=Object.values(all()).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,14);$("recent").innerHTML=rows.length?rows.map(d=>'<div class="entry-row"><div><h3>'+d.date+'</h3><p>Waist '+(d.waistBefore||"–")+' → '+(d.waistAfter||"–")+' in · BM '+(d.amount||"–")+' · Bristol '+(d.bristol||"–")+' · distension '+(d.distension||"–")+'/10</p></div></div>').join(""):'<div class="plain-panel"><p>No entries yet.</p></div>'}
-function load(){const d=all()[$("date").value]||{};fields.forEach(id=>{if(d[id]!==undefined)$(id).value=d[id]});radios.forEach(n=>document.querySelectorAll('input[name="'+n+'"]').forEach(x=>x.checked=d[n]===x.value));$("distensionOut").textContent=$("distension").value;$("bristolOut").textContent=$("bristol").value;render()}
-function save(){const data=all(),d={date:$("date").value};fields.forEach(id=>d[id]=$(id).value);radios.forEach(n=>d[n]=rv(n));data[d.date]=d;localStorage.setItem(KEY,JSON.stringify(data));$("status").textContent="Saved";setTimeout(()=>$("status").textContent="Autosaves on this device.",900);render()}
-$("date").addEventListener("change",load);document.querySelectorAll("#transit-form input,#transit-form select,#transit-form textarea").forEach(el=>el.addEventListener("input",()=>{$("distensionOut").textContent=$("distension").value;$("bristolOut").textContent=$("bristol").value;save()}));
-$("clear").addEventListener("click",()=>{const data=all();delete data[$("date").value];localStorage.setItem(KEY,JSON.stringify(data));location.reload()});
-$("copy").addEventListener("click",async()=>{const rows=Object.values(all()).sort((a,b)=>a.date.localeCompare(b.date)).slice(-14),lines=["BLOATING & TRANSIT — 14-DAY DATA","Date | wt before→after kg | waist before→after in | distension/10 | BM amount | Bristol | easy | felt finished | wind | notes",...rows.map(d=>[d.date,(d.weightBefore||"–")+"→"+(d.weightAfter||"–"),(d.waistBefore||"–")+"→"+(d.waistAfter||"–"),(d.distension||"–")+"/10",d.amount||"–",d.bristol||"–",d.easy||"–",d.complete||"–",d.wind||"–",(d.notes||"").replace(/\n/g," ")].join(" | "))];await navigator.clipboard.writeText(lines.join("\n"));$("status").textContent="Copied — paste it into ChatGPT."});load();
-</script>
+  <section class="page-heading">
+    <div><p class="eyebrow">Bloating & transit</p><h2>APD practice & symptom log</h2></div>
+    <p class="soft-copy">Observe your bowel pattern and whether movement training changes episodes of distension. If practical, log seven days before starting. This is not a diagnostic test or a weight-loss programme.</p>
+  </section>
+
+  <section class="plain-panel protocol">
+    <h3>Four-week experiment</h3>
+    <label class="field-label">Practice start date (optional)<input id="practiceStart" type="date" /></label>
+    <p id="phase" aria-live="polite">No start date set. Log a baseline week first if helpful.</p>
+    <details>
+      <summary>Practice guide and technique checks</summary>
+      <p>Follow the <a href="https://www.dougsamuel.com.au/apd-trainer/" target="_blank" rel="noopener noreferrer">self-guided APD programme</a>. The <a href="https://doi.org/10.1053/j.gastro.2024.03.005" target="_blank" rel="noopener noreferrer">2024 study</a> used specialist biofeedback; home-only practice is not proven equivalent.</p>
+      <ul>
+        <li>Move gently between lower chest down / abdomen out and lower chest up / abdomen in. Keep breathing comfortably throughout.</li>
+        <li>Check lower ribs as well as abdomen, using a mirror or side video. Avoid shoulder lift, leaning back, straining or breath-holding.</li>
+        <li>Week 1: learn with feedback. Week 2: try without watching, then check. Week 3: practise around symptom triggers. Week 4: practise independently, checking when unsure.</li>
+      </ul>
+      <p>Study schedule: five minutes before and after the three main meals, following initial supervised instruction. The linked home programme also offers shorter practice. Choose comfortable sessions; stop if symptoms worsen, you feel dizzy, breathless or in pain. Do not hold your abdomen in throughout the day.</p>
+    </details>
+  </section>
+
+  <form id="transit-form" class="transit-form" autocomplete="off">
+    <section class="plain-panel">
+      <label class="field-label">Entry date<input id="date" type="date" /></label>
+      <p id="dayPhase" class="soft-copy"></p>
+      <h3>Morning symptoms</h3>
+      <label class="field-label">Visible distension (0 = none, 10 = most severe)
+        <select id="distension"><option value="">Not recorded</option>{scores.map(n => <option value={String(n)}>{n}</option>)}</select>
+      </label>
+      <h3>Bowel movement</h3>
+      <fieldset class="option-group"><legend>Amount</legend><div class="chips">
+        {["none","small","medium","large","very large"].map(value => <label class="chip"><input type="radio" name="amount" value={value} /><span>{value === "none" ? "None" : value.charAt(0).toUpperCase()+value.slice(1)}</span></label>)}
+      </div></fieldset>
+      <label class="field-label">Bristol stool type
+        <select id="bristol"><option value="">Not recorded</option>{[1,2,3,4,5,6,7].map(n => <option value={String(n)}>{n}</option>)}</select>
+      </label>
+      { [["easy","Easy to pass?"],["complete","Felt finished afterwards?"]].map(([name,label]) => <fieldset class="option-group"><legend>{label}</legend><div class="chips">{["yes","no","unsure"].map(value => <label class="chip"><input type="radio" name={name} value={value}/><span>{value.charAt(0).toUpperCase()+value.slice(1)}</span></label>)}</div></fieldset>) }
+      <label class="field-label">Distension after bowel movement (0–10)
+        <select id="distensionAfter"><option value="">Not recorded</option>{scores.map(n => <option value={String(n)}>{n}</option>)}</select>
+      </label>
+      <details>
+        <summary>Optional measurements</summary>
+        <p class="soft-copy">Only if useful for clinical symptom tracking. No target values or need to weigh or measure repeatedly.</p>
+        <div class="measurement-grid">
+          <label class="field-label">Before BM: weight (kg)<input id="weightBefore" inputmode="decimal" type="number" min="0" step="0.1" /></label>
+          <label class="field-label">Before BM: circumference (in)<input id="waistBefore" inputmode="decimal" type="number" min="0" step="0.1" /></label>
+          <label class="field-label">After BM: weight (kg)<input id="weightAfter" inputmode="decimal" type="number" min="0" step="0.1" /></label>
+          <label class="field-label">After BM: circumference (in)<input id="waistAfter" inputmode="decimal" type="number" min="0" step="0.1" /></label>
+        </div>
+      </details>
+    </section>
+
+    <section class="plain-panel">
+      <h3>APD practice</h3>
+      <p class="soft-copy">Tick only the sessions you actually completed. It is fine to leave sessions blank.</p>
+      <div class="session-grid">
+        {sessions.map(([id,label]) => <label class="session"><input type="checkbox" id={id} /><span>{label}</span></label>)}
+      </div>
+      <p id="sessionCount" aria-live="polite">No sessions logged today.</p>
+      <label class="field-label">Technique today
+        <select id="technique"><option value="">Not recorded</option><option>Comfortable and coordinated</option><option>Still learning / unsure</option><option>Uncomfortable — stopped</option></select>
+      </label>
+    </section>
+
+    <section class="plain-panel">
+      <h3>Evening / worst symptoms</h3>
+      <label class="field-label">Worst visible distension (0–10)<select id="eveningDistension"><option value="">Not recorded</option>{scores.map(n => <option value={String(n)}>{n}</option>)}</select></label>
+      <label class="field-label">Bloating / fullness (0–10)<select id="fullness"><option value="">Not recorded</option>{scores.map(n => <option value={String(n)}>{n}</option>)}</select></label>
+      <label class="field-label">When did distension start?<select id="onset"><option value="">Not recorded</option><option>Already present on waking</option><option>During / shortly after eating</option><option>A few hours after eating</option><option>Gradually through the day</option><option>No episode</option><option>Unclear</option></select></label>
+      <label class="field-label">Wind <select id="wind"><option value="">Not recorded</option><option>None</option><option>A little</option><option>Moderate</option><option>A lot</option></select></label>
+      <label class="field-label">Evening circumference at navel (in, optional)<input id="waistEvening" inputmode="decimal" type="number" min="0" step="0.1" /></label>
+      <label class="field-label">Notes<textarea id="notes" rows="3" placeholder="Meal timing, symptom triggers, food or medication changes, other bowel movements, discomfort…"></textarea></label>
+    </section>
+    <section class="plain-panel">
+      <p id="status" class="copy-status" aria-live="polite">Autosaves to this device.</p>
+      <button type="button" id="copy" class="primary-button full-width">Copy data for ChatGPT</button>
+      <textarea id="exportText" rows="8" readonly hidden aria-label="Copyable data"></textarea>
+      <button type="button" id="clear" class="secondary-button full-width">Clear this day's entry</button>
+      <p class="soft-copy">Your entries stay in this browser; they are not uploaded to GitHub. Export before clearing browser storage. Persistent or worsening distension warrants medical assessment.</p>
+    </section>
+  </form>
+
+  <section class="section-title"><div><h3>Recent entries</h3><p>Tap a date to edit it.</p></div></section>
+  <div id="recent" class="entry-list"></div>
+
+  <style>
+    .transit-form { display: grid; gap: 14px; }
+    .protocol { margin-bottom: 14px; }
+    details summary { cursor: pointer; color: var(--accent-dark); font-weight: 700; padding: 8px 0; }
+    details p, details li { line-height: 1.5; color: var(--muted); }
+    .measurement-grid, .session-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-top: 8px; }
+    .session { display: flex; gap: 9px; align-items: center; min-height: 50px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-strong); color: var(--ink); cursor: pointer; }
+    .session:has(input:checked) { background: var(--accent-soft); }
+    .session input { accent-color: var(--accent); width: 20px; height: 20px; flex-shrink: 0; }
+    .chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    #exportText { width: 100%; padding: 10px; white-space: pre-wrap; font: inherit; }
+    #recent button { width: 100%; text-align: left; cursor: pointer; color: var(--ink); }
+    @media(max-width: 360px) { .measurement-grid { grid-template-columns: 1fr; } }
+  </style>
+  <script is:inline>
+    (() => {
+      const KEY = "capacity-transit-v1";
+      const START = "capacity-transit-apd-start-v1";
+      const $ = id => document.getElementById(id);
+      const fields = ["weightBefore","waistBefore","distension","bristol","weightAfter","waistAfter","wind","notes","distensionAfter","technique","eveningDistension","fullness","onset","waistEvening"];
+      const radios = ["amount","easy","complete"];
+      const checks = ["beforeBreakfast","afterBreakfast","beforeLunch","afterLunch","beforeDinner","afterDinner"];
+      const localDate = () => { const d = new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); };
+      const read = () => {
+        const raw = localStorage.getItem(KEY);
+        const value = raw ? JSON.parse(raw) : {};
+        if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid stored entries");
+        return value;
+      };
+      const notice = text => { $("status").textContent = text; };
+      const rows = () => Object.values(read()).filter(d => d && typeof d.date === "string").sort((a,b) => a.date.localeCompare(b.date));
+      function stage(date) {
+        const start = $("practiceStart").value;
+        if (!start || !date) return "Baseline / not started";
+        const day = Math.round((Date.parse(date) - Date.parse(start))/86400000);
+        if (day < 0) return "Baseline";
+        if (day >= 28) return "Follow-up";
+        return "Week " + (Math.floor(day / 7) + 1) + " · day " + (day + 1) + " of 28";
+      }
+      function updatePhase(){
+        $("phase").textContent = stage(localDate());
+        $("dayPhase").textContent = stage($("date").value);
+      }
+      function count() {
+        const n = checks.filter(id => $(id).checked).length;
+        $("sessionCount").textContent = n ? n + " session" + (n===1?"":"s") + " logged for this date" : "No sessions logged for this date.";
+      }
+      function render(){
+        const list = $("recent"); list.replaceChildren();
+        const recent = rows().slice(-35).reverse();
+        if (!recent.length) { const p=document.createElement("p"); p.textContent="No entries yet."; list.append(p); return; }
+        recent.forEach(d => {
+          const b=document.createElement("button"); b.type="button"; b.className="entry-row";
+          const div=document.createElement("div"), h=document.createElement("h3"), p=document.createElement("p");
+          h.textContent=d.date; p.textContent="BM: "+(d.amount||"—")+" · AM distension: "+(d.distension||"—")+" · Worst: "+(d.eveningDistension||"—")+" · Practice: "+checks.filter(id=>d[id]===true).length;
+          div.append(h,p); b.append(div); b.addEventListener("click",()=>{ $("date").value=d.date; load(); $("date").scrollIntoView({block:"center"}); }); list.append(b);
+        });
+      }
+      function load(){
+        try {
+          const d=read()[$("date").value]||{};
+          fields.forEach(id=> { $(id).value = d[id] ?? ""; });
+          radios.forEach(n=>document.querySelectorAll('input[name="'+n+'"]').forEach(x=>x.checked=d[n]===x.value));
+          checks.forEach(id=>$(id).checked=d[id]===true);
+          $("exportText").hidden=true; count(); updatePhase(); render(); notice("Autosaves to this device.");
+        } catch { notice("Stored entries could not be read. No data has been overwritten."); }
+      }
+      function save(){
+        const date=$("date").value;
+        if (!date) { notice("Select a date first."); return; }
+        try {
+          const data=read(), previous=data[date]||{}, d={...previous,date};
+          fields.forEach(id=>d[id]=$(id).value);
+          radios.forEach(n=>d[n]=document.querySelector('input[name="'+n+'"]:checked')?.value||"");
+          checks.forEach(id=>d[id]=$(id).checked);
+          const hasEntry=fields.some(id=>d[id]!=="") || radios.some(n=>d[n]!=="") || checks.some(id=>d[id]);
+          if (hasEntry) data[date]=d; else delete data[date];
+          localStorage.setItem(KEY,JSON.stringify(data));
+          $("exportText").hidden=true; count(); render(); notice("Saved on this device.");
+        } catch { notice("Could not save. Browser storage may be unavailable."); }
+      }
+      $("date").value=localDate();
+      try { $("practiceStart").value=localStorage.getItem(START)||""; } catch { notice("Browser storage unavailable."); }
+      $("practiceStart").addEventListener("change",()=>{
+        try { localStorage.setItem(START,$("practiceStart").value); updatePhase(); $("exportText").hidden=true; notice("Practice start date saved."); }
+        catch { notice("Could not save start date."); }
+      });
+      $("transit-form").addEventListener("submit", e=>e.preventDefault());
+      $("date").addEventListener("change",load);
+      document.querySelectorAll("#transit-form input:not(#date),#transit-form select,#transit-form textarea:not(#exportText)").forEach(el=>el.addEventListener("input",save));
+      $("clear").addEventListener("click",()=>{
+        if (!confirm("Clear only the selected date from this tracker?")) return;
+        try { const data=read(); delete data[$("date").value]; localStorage.setItem(KEY,JSON.stringify(data)); load(); notice("Entry cleared."); }
+        catch { notice("Could not clear the entry."); }
+      });
+      $("copy").addEventListener("click",async()=>{
+        try {
+          const entries=rows().map(d=>({...d, phase:stage(d.date), completedSessions:checks.filter(id=>d[id]===true)}));
+          const header="Bloating and transit / APD observation. Blank fields mean not recorded; unticked sessions mean not logged. Circumference in inches; weight in kg; symptom severity 0–10. This log cannot diagnose APD or slow transit.";
+          const output=header+"\nPractice start: "+($("practiceStart").value||"not set")+"\n"+JSON.stringify(entries,null,2);
+          $("exportText").value=output; $("exportText").hidden=false;
+          try { await navigator.clipboard.writeText(output); notice("Copied — paste into ChatGPT."); }
+          catch { $("exportText").focus(); $("exportText").select(); notice("Use the selected text to copy manually."); }
+        } catch { notice("Could not read entries for export."); }
+      });
+      load();
+    })();
+  </script>
 </BaseLayout>
