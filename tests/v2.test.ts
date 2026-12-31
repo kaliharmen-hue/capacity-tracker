@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEmptyV2Entry, functionalImpactOptions, immediateEffectOptions, normaliseV2Entry } from "../src/scripts/v2-schema.ts";
+import { createEmptyV2Entry, functionalImpactOptions, immediateEffectOptions, moodSummary, normaliseV2Entry } from "../src/scripts/v2-schema.ts";
 
 test("V2 entries start unanswered rather than implying no intervention", () => {
   const entry = createEmptyV2Entry("2026-11-04");
@@ -127,4 +127,40 @@ test("two independent BioLight sessions preserve recorded times, durations and e
   assert.equal(saved.bioLightSecondTime, "17:45");
   assert.equal(saved.bioLightSecondDurationMinutes, 30);
   assert.equal(saved.bioLightSecondEffect, "No noticeable change");
+});
+
+test("mood ratings start blank on new and historical entries", () => {
+  for (const entry of [createEmptyV2Entry("2026-12-31"), normaliseV2Entry({ date: "2026-11-04", physicalFatigue: 5 })]) {
+    assert.equal(entry.moodMorning, "");
+    assert.equal(entry.moodAfternoon, "");
+    assert.equal(entry.moodEvening, "");
+    assert.equal(entry.moodAverage, "");
+    assert.deepEqual(moodSummary(entry), { average: "", count: 0 });
+  }
+});
+
+test("mood average preserves zero and excludes missing periods", () => {
+  const morning = normaliseV2Entry({ date: "2026-12-31", moodMorning: 0 });
+  assert.deepEqual(moodSummary(morning), { average: 0, count: 1 });
+  const afternoon = normaliseV2Entry({ ...morning, moodAfternoon: 9 });
+  assert.equal(afternoon.moodAverage, 4.5);
+  assert.deepEqual(moodSummary(afternoon), { average: 4.5, count: 2 });
+  const saved = normaliseV2Entry(JSON.parse(JSON.stringify({ ...afternoon, moodEvening: 8 })));
+  assert.equal(saved.moodMorning, 0);
+  assert.equal(saved.moodAfternoon, 9);
+  assert.equal(saved.moodEvening, 8);
+  assert.equal(saved.moodAverage, 5.7);
+  const cleared = normaliseV2Entry({ ...saved, moodAfternoon: "" });
+  assert.deepEqual(moodSummary(cleared), { average: 4, count: 2 });
+  assert.equal(cleared.moodAverage, 4);
+});
+
+test("mood normalization recomputes derived values and rejects invalid scores", () => {
+  const entry = normaliseV2Entry({ date: "2026-12-31", moodMorning: -1, moodAfternoon: 11, moodEvening: 5.5, moodAverage: 7, physicalFatigue: 6, notes: "Existing note" });
+  assert.equal(entry.moodMorning, "");
+  assert.equal(entry.moodAfternoon, "");
+  assert.equal(entry.moodEvening, "");
+  assert.equal(entry.moodAverage, "");
+  assert.equal(entry.physicalFatigue, 6);
+  assert.equal(entry.notes, "Existing note");
 });

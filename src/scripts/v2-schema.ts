@@ -35,6 +35,12 @@ export interface V2DailyEntry {
   entryStatus: "draft" | "complete";
   physicalFatigue: number | "";
   cognitiveDifficulty: number | "";
+  /** Optional, independent mood ratings: higher means more positive. */
+  moodMorning?: number | "";
+  moodAfternoon?: number | "";
+  moodEvening?: number | "";
+  /** Derived from recorded ratings only, not an independent answer. */
+  moodAverage?: number | "";
   functionalImpact: V2FunctionalImpact;
   notes: string;
   bioLightFullSpectrum: boolean;
@@ -87,6 +93,10 @@ export function createEmptyV2Entry(date: string): V2DailyEntry {
     entryStatus: "draft",
     physicalFatigue: "",
     cognitiveDifficulty: "",
+    moodMorning: "",
+    moodAfternoon: "",
+    moodEvening: "",
+    moodAverage: "",
     functionalImpact: "",
     notes: "",
     bioLightFullSpectrum: false,
@@ -113,9 +123,26 @@ export function createEmptyV2Entry(date: string): V2DailyEntry {
   };
 }
 
+function validMood(value: unknown): number | "" {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 10 ? value : "";
+}
+
+export function moodSummary(entry: Partial<V2DailyEntry>): { average: number | ""; count: number } {
+  const recorded = [entry.moodMorning, entry.moodAfternoon, entry.moodEvening]
+    .map(validMood).filter((value): value is number => typeof value === "number");
+  return {
+    average: recorded.length ? Math.round(recorded.reduce((sum, value) => sum + value, 0) / recorded.length * 10) / 10 : "",
+    count: recorded.length
+  };
+}
+
 export function normaliseV2Entry(value: Partial<V2DailyEntry> & Pick<V2DailyEntry, "date">): V2DailyEntry {
   return {
     ...createEmptyV2Entry(value.date), ...value, schemaVersion: 1,
+    moodMorning: validMood(value.moodMorning),
+    moodAfternoon: validMood(value.moodAfternoon),
+    moodEvening: validMood(value.moodEvening),
+    moodAverage: moodSummary(value).average,
     eveningCompany: value.eveningCompany ?? (value.spentEveningAlone === true ? "Spent the evening alone" : "")
   };
 }
