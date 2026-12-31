@@ -5,6 +5,23 @@
       <label class="field-label">Physical fatigue (0-10)<span class="field-helper">0 = no fatigue · 10 = extreme fatigue</span><input name="physicalFatigue" type="number" min="0" max="10" step="1" /></label>
       <label class="field-label">Cognitive difficulty (0-10)<span class="field-helper">Brain fog or swimming head · 0 = none · 10 = severe difficulty</span><input name="cognitiveDifficulty" type="number" min="0" max="10" step="1" /></label>
       <label class="field-label">How much did this affect what I could manage today?<select name="functionalImpact"><option value="">Not answered</option><option>No impact</option><option>Managed with extra effort</option><option>Reduced or postponed activities</option><option>Unable to manage essential activities</option></select></label>
+      <div>
+        <h4>Mood</h4>
+        <p class="field-helper">Optional · 0 = very low · 5 = neutral · 10 = very positive</p>
+        {[
+          ["moodMorning", "Morning mood"],
+          ["moodAfternoon", "Afternoon mood"],
+          ["moodEvening", "Evening mood"]
+        ].map(([name, label]) => (
+          <label class="field-label">{label}
+            <select name={name}>
+              <option value="">Not recorded</option>
+              {Array.from({ length: 11 }, (_, score) => <option value={score}>{score}</option>)}
+            </select>
+          </label>
+        ))}
+        <p id="v2-mood-average" class="field-helper" aria-live="polite">Mood average: not recorded</p>
+      </div>
       <details class="optional-details" data-optional-note><summary>Add a check-in note</summary><label class="field-label">Check-in notes<textarea name="notes" rows="2"></textarea></label></details>
     </section>
 
