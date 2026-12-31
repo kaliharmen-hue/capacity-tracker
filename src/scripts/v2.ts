@@ -1,5 +1,5 @@
 import { getV2Entry, saveV2Entry } from "./db";
-import { createEmptyV2Entry, normaliseV2Entry, type V2DailyEntry, type V2BioLightDuration } from "./v2-schema";
+import { createEmptyV2Entry, normaliseV2Entry, moodSummary, type V2DailyEntry, type V2BioLightDuration } from "./v2-schema";
 import { DraftJournal } from "./v2-journal";
 import { initMealPhotos } from "./meal-photos";
 import { refreshOptionalFields } from "./capacity-ui";
@@ -46,6 +46,14 @@ function effects() {
     if (!checked) field.querySelector<HTMLSelectElement>("select")!.value = "";
   });
 }
+function updateMoodSummary(value: V2DailyEntry) {
+  const summary = moodSummary(value);
+  const display = form.querySelector<HTMLElement>("#v2-mood-average")!;
+  display.textContent = summary.count
+    ? `Mood average: ${Number(summary.average).toFixed(1)}/10 (from ${summary.count} of 3 ratings)`
+    : "Mood average: not recorded";
+}
+
 function collect(): V2DailyEntry {
   const result = structuredClone(entry);
   for (const field of form.elements) {
@@ -56,13 +64,13 @@ function collect(): V2DailyEntry {
     else if (key === "bioLightDurationMinutes" || key === "bioLightSecondDurationMinutes") {
       const minutes = Number(field.value);
       result[key] = [10, 20, 30, 40, 60].includes(minutes) ? minutes as V2BioLightDuration : "";
-    } else if (key === "physicalFatigue" || key === "cognitiveDifficulty") {
+    } else if (key === "physicalFatigue" || key === "cognitiveDifficulty" || key === "moodMorning" || key === "moodAfternoon" || key === "moodEvening") {
       result[key] = field.value === "" ? "" : Number(field.value);
     } else (result[key] as string) = field.value;
   }
   if (!result.quviviqTaken) result.quviviqTime = "";
   result.updatedAt = new Date().toISOString();
-  return result;
+  return normaliseV2Entry(result);
 }
 export async function flushV2() {
   window.clearTimeout(timer);
@@ -89,6 +97,7 @@ export async function loadV2(date: string) {
       else field.value = String(entry[key] ?? "");
     }
     effects();
+    updateMoodSummary(entry);
     const second = form.querySelector<HTMLDetailsElement>("#v2-biolight-second");
     if (second) second.open = Boolean(entry.bioLightSecondFullSpectrum || entry.bioLightSecondInfrared || entry.bioLightSecondTime || entry.bioLightSecondDurationMinutes);
     setStatus(stored ? "Saved" : "Autosaves as I go");
@@ -115,6 +124,7 @@ function changed(event: Event) {
   clearTiming(["bioLightSecondFullSpectrum", "bioLightSecondInfrared"], "bioLightSecondTime", "bioLightSecondDurationMinutes");
   effects();
   entry = collect();
+  updateMoodSummary(entry);
   // Autosave is not a declaration that every protocol has been answered.
   // Keep unchecked sessions unknown instead of automatically calling them missed.
   entry.entryStatus = "draft";
